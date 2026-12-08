@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Document</title>
+    <link rel="icon" href="data:,">
+    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/projapayuri/aframe-vr-kit@v0.3.0/vr-kit.js"></script>
+
+    <style>
+        #hud {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            z-index: 999;
+            padding: 12px;
+        }
+        select {
+            font-size: 18px;
+            padding: 4px 8px;
+            width: 200px;
+        }
+
+        footer {
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            z-index: 999;
+            background: rgba(255,255,255,0.7);
+            padding: 5px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="hud">
+        <select id="avatarChoice">
+            <option value="robot.glb">ロボット</option>
+            <option value="wolf.glb">狼</option>
+        </select>
+
+        <p id="countText">0 / 3</p>
+        <p id="resultText"></p>
+    </div>
+
+    <footer>
+        <a href="https://poly.pizza/m/dVYNsvgErMo">Desert</a>
+        by poly by Google
+        [<a href="https://creativecommons.org/licenses/by/3.0/">CC-BY</a>]
+        via poly.pizza
+    </footer>
+
+    <a-scene>
+        <a-assets>
+            <audio id="getSound" src="getSphere.mp3"></audio>
+            <audio id="clearSound" src="clear.mp3"></audio>
+        </a-assets>
+
+        <a-sky color="blue"></a-sky>
+        <a-entity
+            id="map"
+            gltf-model="Maze.glb"
+            position="0 0 0"
+            scale="15 10 15"
+            walkable>
+        </a-entity>
+        <a-entity
+            id="avatar"
+            gltf-model="robot.glb"
+            position="3 0 3"
+            scale="0.3 0.3 0.3"
+            avatar="
+                view:third;
+                avatarDirection:180;
+                walk:Robot_Walking;
+                idle:Robot_Wave;
+                cameraFollow:true;
+                cameraOffset: 0 2 2;
+                moveSpeed:1;">
+        </a-entity>
+        <a-sphere
+            id="sphere1"
+            color="gold"
+            position="-1.5 1 -5"
+            solid>
+        </a-sphere>
+        <a-sphere
+            id="sphere2"
+            radius="0.5"
+            color="gold"
+            position="-14 1 -15"
+            solid>
+        </a-sphere>
+        <a-sphere
+            id="sphere3"
+            radius="0.3"
+            color="gold"
+            position="14 1 15"
+            solid>
+        </a-sphere>
+    </a-scene>
+
+    <script>
+        const avatar = document.getElementById("avatar");
+        const avatarChoice = document.getElementById("avatarChoice");
+
+        const map = document.getElementById("map");
+        map.addEventListener("model-loaded", () => {
+            const mesh = map.getObject3D("mesh");
+
+            mesh.traverse((node) => {
+                if (node.isMesh) {
+                node.material.color.set("#808080");
+                node.material.emissive.set("green");
+                node.material.emissiveIntensity = 0.5;
+                }
+            });
+        });
+
+        const sphere1 = document.getElementById("sphere1");
+        const sphere2 = document.getElementById("sphere2");
+        const sphere3 = document.getElementById("sphere3");
+
+        const getSound = document.getElementById("getSound");
+        const clearSound = document.getElementById("clearSound");
+
+        const countText = document.getElementById("countText");
+        const resultText = document.getElementById("resultText");
+
+        let count = 0;
+
+        let cleared = false;
+
+        let sphere1Aru = true;
+        let sphere2Aru = true;
+        let sphere3Aru = true;
+
+        function changeAvatar() {
+            if (avatarChoice.value === "wolf.glb") {
+                avatar.setAttribute("gltf-model", avatarChoice.value);
+                avatar.setAttribute("scale", "0.3 0.3 0.3");
+                avatar.setAttribute(
+                "avatar-motion",{
+                    view: "third",
+                    avatarDirection: "180",
+                    walk: "Gallop",
+                    idle: "Idle",
+                    cameraFollow: "true",
+                    cameraOffset: "0 2 2",
+                    moveSpeed: "2"
+                })
+            }
+            if (avatarChoice.value === "robot.glb") {
+                avatar.setAttribute("gltf-model", avatarChoice.value);
+                avatar.setAttribute("scale", "0.3 0.3 0.3");
+                avatar.setAttribute(
+                "avatar-motion",{
+                    view: "third",
+                    avatarDirection: "180",
+                    walk: "Robot_Walking",
+                    idle: "Robot_Wave",
+                    cameraFollow: "true",
+                    cameraOffset: "0 2 2",
+                    moveSpeed: "2"
+                })
+            }
+        }
+        avatarChoice.addEventListener("change", changeAvatar);
+
+        function growMaze() {
+            const scale = map.getAttribute("scale");
+
+            map.setAttribute("animation", {
+                property: "scale",
+                to: `${scale.x} ${scale.y + 5} ${scale.z}`,
+                dur: 1000,
+                easing: "easeOutElastic"
+            });
+        }
+
+        function checksphere() {
+            if (sphere1Aru === true && isNear(avatar, sphere1, 1.5)) {
+                sphere1Aru = false;
+                sphere1.setAttribute("visible", false);
+                count++;
+                getSound.currentTime = 0;
+                getSound.play();
+                growMaze();
+            }
+
+            if (sphere2Aru === true && isNear(avatar, sphere2, 1.5)) {
+                sphere2Aru = false;
+                sphere2.setAttribute("visible", false);
+                count++;
+                getSound.currentTime = 0;
+                getSound.play();
+                growMaze();
+            }
+
+            if (sphere3Aru === true && isNear(avatar, sphere3, 1.5)) {
+                sphere3Aru = false;
+                sphere3.setAttribute("visible", false);
+                count++;
+                getSound.currentTime = 0;
+                getSound.play();
+                growMaze();
+            }
+
+            countText.textContent = count + "/ 3";
+            if (count === 3 && !cleared) {
+                cleared = true;
+
+                resultText.textContent = "ゲームクリア！";
+                avatar.setAttribute("avatar", "enabled", false);
+
+                clearSound.currentTime = 0;
+                clearSound.play();
+            }
+        }
+        setInterval(checksphere, 100);
+        changeAvatar();
+    </script>
+</body>
+</html>
